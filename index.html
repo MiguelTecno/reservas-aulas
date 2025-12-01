@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservas Aulas Informática</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .week-nav {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .nav-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .nav-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .current-week {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            min-width: 250px;
+            text-align: center;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .color-free {
+            background: #d4edda;
+            border: 2px solid #28a745;
+        }
+        
+        .color-reserved {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+        }
+        
+        .schedule-container {
+            overflow-x: auto;
+            margin-bottom: 30px;
+        }
+        
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: 100px repeat(5, 1fr);
+            gap: 2px;
+            min-width: 900px;
+            background: #e0e0e0;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .schedule-header {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .time-slot {
+            background: #f8f9fa;
+            padding: 15px 10px;
+            text-align: center;
+            font-weight: bold;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .slot {
+            background: white;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .slot:hover {
+            background: #f0f0f0;
+            transform: scale(1.02);
+        }
+        
+        .slot.reserved {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .slot.free {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+        
+        .slot-info {
+            font-size: 13px;
+            color: #333;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        .slot-teacher {
+            font-size: 11px;
+            color: #666;
+            text-align: center;
+        }
+        
+        .aula-section {
+            margin-bottom: 40px;
+        }
+        
+        .aula-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px 10px 0 0;
+            font-size: 1.5em;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 2px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .modal-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .modal-info p {
+            margin: 8px 0;
+            color: #333;
+            font-size: 15px;
+        }
+        
+        .modal-info strong {
+            color: #667eea;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-reserve {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-reserve:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .btn-cancel {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-cancel:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        
+        .btn-close {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-close:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .reserved-info {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .reserved-info p {
+            margin: 5px 0;
+            color: #856404;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 999;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        .status-connected {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+        
+        .status-disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div id="connectionStatus" class="connection-status status-disconnected">
+        🔴 Conectando...
+    </div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🖥️ Reservas Aulas de Informática 🖥️</h1>
+            <p class="subtitle">Sistema de reservas para L32, L34 y Portátiles</p>
+        </div>
+        
+        <div class="controls">
+            <div class="week-nav">
+                <button class="nav-btn" onclick="cambiarSemana(-1)">⬅️ Semana Anterior</button>
+                <div class="current-week" id="currentWeek"></div>
+                <button class="nav-btn" onclick="cambiarSemana(1)">Semana Siguiente ➡️</button>
+            </div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color color-free"></div>
+                    <span>Libre</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color color-reserved"></div>
+                    <span>Reservado</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="schedulesContainer" class="loading">Cargando horarios...</div>
+    </div>
+    
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-header" id="modalTitle">Reservar Aula</h2>
+            
+            <div class="modal-info" id="modalInfo"></div>
+            
+            <div id="reservedInfo" class="reserved-info" style="display: none;"></div>
+            
+            <div id="reserveForm">
+                <div class="input-group">
+                    <label for="teacherName">Nombre del profesor/a:</label>
+                    <input type="text" id="teacherName" placeholder="Escribe tu nombre...">
+                </div>
+                
+                <div class="modal-buttons">
+                    <button class="btn btn-reserve" onclick="confirmarReserva()">✓ Reservar</button>
+                    <button class="btn btn-close" onclick="cerrarModal()">Cerrar</button>
+                </div>
+            </div>
+            
+            <div id="cancelForm" style="display: none;">
+                <div class="modal-buttons">
+                    <button class="btn btn-cancel" onclick="cancelarReserva()">✖ Cancelar Reserva</button>
+                    <button class="btn btn-close" onclick="cerrarModal()">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 
+    ==========================================
+    FIREBASE: Librerías necesarias desde CDN
+    ==========================================
+    Estas son las librerías de Firebase que necesitamos:
+    - firebase-app: El núcleo de Firebase
+    - firebase-firestore: La base de datos en tiempo real
+    -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <script>
+        // ==========================================
+        // CONFIGURACIÓN DE FIREBASE
+        // ==========================================
+        // AQUÍ DEBES PEGAR TU CONFIGURACIÓN DE FIREBASE
+        // La obtienes desde la consola de Firebase (Paso 4 del tutorial)
+        // Reemplaza TODO el objeto firebaseConfig con el tuyo
+        
+        const firebaseConfig = {
+  apiKey: "AIzaSyDb9R8P1tzR6L0YFhpXnaEFqv5sqEC_YgI",
+  authDomain: "reserva-aula-ies-vp.firebaseapp.com",
+  projectId: "reserva-aula-ies-vp",
+  storageBucket: "reserva-aula-ies-vp.firebasestorage.app",
+  messagingSenderId: "431697684470",
+  appId: "1:431697684470:web:b16f7c6555d9bd566a49d7"
+
+        };
+        
+        // Inicializar Firebase con tu configuración
+        firebase.initializeApp(firebaseConfig);
+        
+        // Obtener referencia a Firestore (la base de datos)
+        const db = firebase.firestore();
+        
+        // ==========================================
+        // CONFIGURACIÓN DE LA APLICACIÓN
+        // ==========================================
+        const aulas = ['L32', 'L34', 'Portátiles'];
+        const horas = ['1ª Hora', '2ª Hora', '3ª Hora', '4ª Hora', '5ª Hora', '6ª Hora'];
+        const diasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+        
+        let reservas = {};
+        let semanaActual = 0;
+        let fechasActuales = [];
+        let reservaSeleccionada = null;
+        let unsubscribe = null; // Para desuscribirse de cambios en tiempo real
+        
+        // ==========================================
+        // FUNCIONES DE FIREBASE
+        // ==========================================
+        
+        /**
+         * Escuchar cambios en tiempo real desde Firebase
+         * Esta función se ejecuta automáticamente cada vez que alguien
+         * añade, modifica o elimina una reserva
+         */
+        function escucharReservas() {
+            // Referencia a la colección 'reservas' en Firestore
+            const reservasRef = db.collection('reservas');
+            
+            // Si ya hay una suscripción activa, la cancelamos
+            if (unsubscribe) {
+                unsubscribe();
+            }
+            
+            // onSnapshot = "Avísame cada vez que algo cambie"
+            unsubscribe = reservasRef.onSnapshot((snapshot) => {
+                // Limpiar el objeto de reservas
+                reservas = {};
+                
+                // Recorrer todos los documentos (reservas) que existen
+                snapshot.forEach((doc) => {
+                    // doc.id es la clave única (ej: "2025-03-15_L32_0")
+                    // doc.data() contiene los datos (ej: {profesor: "Juan"})
+                    reservas[doc.id] = doc.data().profesor;
+                });
+                
+                // Actualizar la interfaz con las nuevas reservas
+                generarHorarios();
+                actualizarEstadoConexion(true);
+            }, (error) => {
+                // Si hay error de conexión
+                console.error('Error al escuchar reservas:', error);
+                actualizarEstadoConexion(false);
+            });
+        }
+        
+        /**
+         * Guardar una reserva en Firebase
+         */
+        async function guardarReserva(key, profesor) {
+            try {
+                // set() = "Guarda este documento con esta clave"
+                // Si ya existe, lo sobrescribe
+                await db.collection('reservas').doc(key).set({
+                    profesor: profesor,
+                    fecha: new Date().toISOString() // Guardamos cuándo se hizo la reserva
+                });
+                
+                console.log('Reserva guardada correctamente');
+                return true;
+            } catch (error) {
+                console.error('Error al guardar reserva:', error);
+                alert('Error al guardar la reserva. Por favor, inténtalo de nuevo.');
+                return false;
+            }
+        }
+        
+        /**
+         * Eliminar una reserva de Firebase
+         */
+        async function eliminarReserva(key) {
+            try {
+                // delete() = "Elimina este documento"
+                await db.collection('reservas').doc(key).delete();
+                
+                console.log('Reserva eliminada correctamente');
+                return true;
+            } catch (error) {
+                console.error('Error al eliminar reserva:', error);
+                alert('Error al cancelar la reserva. Por favor, inténtalo de nuevo.');
+                return false;
+            }
+        }
+        
+        /**
+         * Actualizar el indicador de conexión
+         */
+        function actualizarEstadoConexion(conectado) {
+            const status = document.getElementById('connectionStatus');
+            if (conectado) {
+                status.className = 'connection-status status-connected';
+                status.textContent = '🟢 Conectado';
+            } else {
+                status.className = 'connection-status status-disconnected';
+                status.textContent = '🔴 Sin conexión';
+            }
+        }
+        
+        // ==========================================
+        // FUNCIONES DE CALENDARIO
+        // ==========================================
+        
+        function getLunesActual() {
+            const hoy = new Date();
+            const dia = hoy.getDay();
+            const diff = dia === 0 ? -6 : 1 - dia;
+            const lunes = new Date(hoy);
+            lunes.setDate(hoy.getDate() + diff + (semanaActual * 7));
+            lunes.setHours(0, 0, 0, 0);
+            return lunes;
+        }
+        
+        function getFechasSemana() {
+            const lunes = getLunesActual();
+            const fechas = [];
+            
+            for (let i = 0; i < 5; i++) {
+                const fecha = new Date(lunes);
+                fecha.setDate(lunes.getDate() + i);
+                fechas.push(fecha);
+            }
+            
+            return fechas;
+        }
+        
+        function formatearFecha(fecha) {
+            const dia = fecha.getDate().toString().padStart(2, '0');
+            const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
+            const año = fecha.getFullYear();
+            return `${año}-${mes}-${dia}`;
+        }
+        
+        function formatearFechaLegible(fecha) {
+            const dia = fecha.getDate();
+            const mes = fecha.getMonth() + 1;
+            return `${dia}/${mes}`;
+        }
+        
+        function actualizarTextoSemana() {
+            const fechas = getFechasSemana();
+            const inicio = fechas[0];
+            const fin = fechas[4];
+            
+            const textoInicio = `${inicio.getDate()}/${inicio.getMonth() + 1}`;
+            const textoFin = `${fin.getDate()}/${fin.getMonth() + 1}/${fin.getFullYear()}`;
+            
+            document.getElementById('currentWeek').textContent = `Semana del ${textoInicio} al ${textoFin}`;
+        }
+        
+        function cambiarSemana(direccion) {
+            semanaActual += direccion;
+            generarHorarios();
+        }
+        
+        function generarHorarios() {
+            fechasActuales = getFechasSemana();
+            actualizarTextoSemana();
+            
+            const container = document.getElementById('schedulesContainer');
+            container.innerHTML = '';
+            container.className = '';
+            
+            aulas.forEach(aula => {
+                const section = document.createElement('div');
+                section.className = 'aula-section';
+                
+                const title = document.createElement('div');
+                title.className = 'aula-title';
+                title.textContent = `Aula ${aula}`;
+                section.appendChild(title);
+                
+                const grid = document.createElement('div');
+                grid.className = 'schedule-grid';
+                
+                // Header vacío
+                const emptyHeader = document.createElement('div');
+                emptyHeader.className = 'schedule-header';
+                grid.appendChild(emptyHeader);
+                
+                // Headers de días
+                fechasActuales.forEach((fecha, index) => {
+                    const header = document.createElement('div');
+                    header.className = 'schedule-header';
+                    header.textContent = `${diasSemana[index]} ${formatearFechaLegible(fecha)}`;
+                    grid.appendChild(header);
+                });
+                
+                // Filas de horas
+                horas.forEach((hora, horaIndex) => {
+                    const timeSlot = document.createElement('div');
+                    timeSlot.className = 'time-slot';
+                    timeSlot.textContent = hora;
+                    grid.appendChild(timeSlot);
+                    
+                    fechasActuales.forEach((fecha, diaIndex) => {
+                        const slot = document.createElement('div');
+                        slot.className = 'slot';
+                        
+                        const fechaStr = formatearFecha(fecha);
+                        const key = `${fechaStr}_${aula}_${horaIndex}`;
+                        
+                        if (reservas[key]) {
+                            slot.classList.add('reserved');
+                            const info = document.createElement('div');
+                            info.className = 'slot-info';
+                            info.textContent = 'RESERVADO';
+                            slot.appendChild(info);
+                            
+                            const teacher = document.createElement('div');
+                            teacher.className = 'slot-teacher';
+                            teacher.textContent = reservas[key];
+                            slot.appendChild(teacher);
+                        } else {
+                            slot.classList.add('free');
+                            const info = document.createElement('div');
+                            info.className = 'slot-info';
+                            info.textContent = 'LIBRE';
+                            slot.appendChild(info);
+                        }
+                        
+                        slot.onclick = () => abrirModal(aula, hora, fechaStr, horaIndex, diaIndex);
+                        grid.appendChild(slot);
+                    });
+                });
+                
+                section.appendChild(grid);
+                container.appendChild(section);
+            });
+        }
+        
+        // ==========================================
+        // FUNCIONES DE MODAL
+        // ==========================================
+        
+        function abrirModal(aula, hora, fecha, horaIndex, diaIndex) {
+            const key = `${fecha}_${aula}_${horaIndex}`;
+            reservaSeleccionada = { aula, hora, fecha, horaIndex, diaIndex, key };
+            
+            const modal = document.getElementById('modal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalInfo = document.getElementById('modalInfo');
+            const reservedInfo = document.getElementById('reservedInfo');
+            const reserveForm = document.getElementById('reserveForm');
+            const cancelForm = document.getElementById('cancelForm');
+            
+            const fechaObj = fechasActuales[diaIndex];
+            const fechaLegible = `${diasSemana[diaIndex]} ${fechaObj.getDate()}/${fechaObj.getMonth() + 1}/${fechaObj.getFullYear()}`;
+            
+            modalInfo.innerHTML = `
+                <p><strong>Aula:</strong> ${aula}</p>
+                <p><strong>Fecha:</strong> ${fechaLegible}</p>
+                <p><strong>Hora:</strong> ${hora}</p>
+            `;
+            
+            if (reservas[key]) {
+                modalTitle.textContent = 'Aula Reservada';
+                reservedInfo.style.display = 'block';
+                reservedInfo.innerHTML = `
+                    <p><strong>Esta aula ya está reservada por:</strong></p>
+                    <p style="font-size: 1.2em; font-weight: bold;">${reservas[key]}</p>
+                `;
+                reserveForm.style.display = 'none';
+                cancelForm.style.display = 'block';
+            } else {
+                modalTitle.textContent = 'Reservar Aula';
+                reservedInfo.style.display = 'none';
+                reserveForm.style.display = 'block';
+                cancelForm.style.display = 'none';
+                document.getElementById('teacherName').value = '';
+            }
+            
+            modal.classList.add('active');
+            document.getElementById('teacherName').focus();
+        }
+        
+        function cerrarModal() {
+            document.getElementById('modal').classList.remove('active');
+            reservaSeleccionada = null;
+        }
+        
+        async function confirmarReserva() {
+            const nombre = document.getElementById('teacherName').value.trim();
+            
+            if (!nombre) {
+                alert('Por favor, introduce tu nombre');
+                return;
+            }
+            
+            const { key } = reservaSeleccionada;
+            
+            // Guardar en Firebase (la función ya actualiza la UI automáticamente)
+            const exito = await guardarReserva(key, nombre);
+            
+            if (exito) {
+                cerrarModal();
+            }
+        }
+        
+        async function cancelarReserva() {
+            if (confirm('¿Estás seguro de que quieres cancelar esta reserva?')) {
+                const { key } = reservaSeleccionada;
+                
+                // Eliminar de Firebase (la función ya actualiza la UI automáticamente)
+                const exito = await eliminarReserva(key);
+                
+                if (exito) {
+                    cerrarModal();
+                }
+            }
+        }
+        
+        // ==========================================
+        // EVENT LISTENERS
+        // ==========================================
+        
+        document.getElementById('teacherName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                confirmarReserva();
+            }
+        });
+        
+        window.onclick = (e) => {
+            const modal = document.getElementById('modal');
+            if (e.target === modal) {
+                cerrarModal();
+            }
+        };
+        
+        // ==========================================
+        // INICIALIZACIÓN
+        // ==========================================
+        
+        // Cuando la página carga, empezar a escuchar cambios en Firebase
+        escucharReservas();
+    </script>
+</body>
+</html>
